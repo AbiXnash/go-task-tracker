@@ -1,108 +1,67 @@
 package main
 
 import (
-	"errors"
 	"fmt"
 	"os"
-	"time"
+
+	"github.com/AbiXnash/go-task-tracker/cmd/commands"
+	"github.com/AbiXnash/go-task-tracker/cmd/repository"
 )
 
-type Task struct {
-	id          int
-	description string
-	status      string
-	createdAt   time.Time
-	updatedAt   time.Time
-}
-
-type CommandArgs struct {
-	action      Command
-	id          int
-	description string
-}
-
 func main() {
-	fmt.Println("Welcome to Task tracker")
+	fmt.Println("Welcome to Task Tracker CLI")
 
-	args := os.Args[1:]
-	commandArgs := parseArgs(args)
+	var repo repository.TaskRepository
+	repo, err := repository.NewFileTaskRepository("tasks.json")
+	if err != nil {
+		repo = repository.NewInMemoryTaskRepository()
+	}
+	defer repo.Flush()
 
-	fmt.Printf("Command: %s, ID: %d, Description: %s\n", commandArgs.action, commandArgs.id, commandArgs.description)
-}
+	if len(os.Args) < 2 {
+		printUsage()
+		os.Exit(1)
+	}
 
-func validateCommand(action string) (Command, error) {
-	switch action {
-	case Add.action:
-		return Add, nil
-	case Update.action:
-		return Update, nil
-	case Delete.action:
-		return Delete, nil
-	case List.action:
-		return List, nil
-	case MarkDone.action:
-		return MarkDone, nil
-	case MarkInProgress.action:
-		return MarkInProgress, nil
+	cmdName := os.Args[1]
+	args := os.Args[2:]
+
+	var cmd commands.Command
+
+	switch cmdName {
+	case "add":
+		cmd = &commands.AddCommand{}
+	case "list":
+		cmd = &commands.ListCommand{}
+	case "update":
+		cmd = &commands.UpdateCommand{}
+	case "delete":
+		cmd = &commands.DeleteCommand{}
+	case "mark-done":
+		cmd = &commands.MarkDoneCommand{}
+	case "mark-in-progress":
+		cmd = &commands.MarkInProgressCommand{}
 	default:
-		return UnKnown, errors.New("Unknown Command: " + action)
+		fmt.Printf("Unknown command: %s\n\n", cmdName)
+		printUsage()
+		os.Exit(1)
+	}
+
+	if err := cmd.Execute(args, repo); err != nil {
+		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+		commands.PrintUsage(cmd)
+		os.Exit(1)
 	}
 }
 
-func parseArgs(args []string) CommandArgs {
-	switch len(args) {
-	case 0:
-		fmt.Println("Usage: task-cli <command> [arguments]")
-		return CommandArgs{action: UnKnown, id: -1, description: ""}
-
-	case 1:
-		switch args[0] {
-		case List.action:
-			return CommandArgs{action: List, id: -1, description: ""}
-		default:
-			fmt.Println("Invalid single argument")
-			return CommandArgs{action: UnKnown, id: -1, description: ""}
-		}
-
-	case 2:
-		switch args[0] {
-		case Add.action:
-			return CommandArgs{action: Add, id: -1, description: args[1]}
-		case Delete.action:
-			id := parseID(args[1])
-			return CommandArgs{action: Delete, id: id, description: ""}
-		case MarkDone.action:
-			id := parseID(args[1])
-			return CommandArgs{action: MarkDone, id: id, description: ""}
-		case MarkInProgress.action:
-			id := parseID(args[1])
-			return CommandArgs{action: MarkInProgress, id: id, description: ""}
-		case Update.action:
-			id := parseID(args[1])
-			return CommandArgs{action: Update, id: id, description: ""}
-		default:
-			fmt.Println("Invalid two-argument command")
-			return CommandArgs{action: UnKnown, id: -1, description: ""}
-		}
-
-	case 3:
-		switch args[0] {
-		case Update.action:
-			id := parseID(args[1])
-			return CommandArgs{action: Update, id: id, description: args[2]}
-		default:
-			fmt.Println("Invalid three-argument command")
-			return CommandArgs{action: UnKnown, id: -1, description: ""}
-		}
-
-	default:
-		fmt.Println("Invalid number of arguments")
-		return CommandArgs{action: UnKnown, id: -1, description: ""}
-	}
-}
-
-func parseID(s string) int {
-	var id int
-	fmt.Sscanf(s, "%d", &id)
-	return id
+func printUsage() {
+	fmt.Println("Usage: task-cli <command> [arguments]")
+	fmt.Println("")
+	fmt.Println("Commands:")
+	fmt.Println("  add <description>              Add a new task")
+	fmt.Println("  list [status]                  List all tasks (optional: todo, in-progress, done)")
+	fmt.Println("  update <id> <description>      Update a task")
+	fmt.Println("  delete <id>                    Delete a task")
+	fmt.Println("  mark-done <id>                 Mark task as done")
+	fmt.Println("  mark-in-progress <id>          Mark task as in-progress")
 }

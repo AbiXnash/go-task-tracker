@@ -4,6 +4,10 @@
 *.dll
 *.so
 *.dylib
+task-tracker
+
+# Task data
+tasks.json
 
 # Test binary
 *.test
