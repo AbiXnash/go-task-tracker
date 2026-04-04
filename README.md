@@ -2,6 +2,10 @@
 
 A command-line interface application to track and manage your tasks.
 
+## Project
+
+Based on: https://roadmap.sh/projects/task-tracker
+
 ## Features
 
 - **Add tasks**: Create new tasks with descriptions
