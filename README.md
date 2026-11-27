@@ -13,7 +13,7 @@ Based on: https://roadmap.sh/projects/task-tracker
 - **Delete tasks**: Remove tasks by ID
 - **Mark tasks**: Mark tasks as in-progress or done
 - **List tasks**: View all tasks or filter by status (todo, in-progress, done)
-- **Persistent storage**: Tasks are saved to a JSON file
+- **Persistent storage**: Tasks are saved to `tasks.json` in the current folder (if it can't be opened, tasks are kept in memory for that run)
 
 ## Installation
 
@@ -74,6 +74,3 @@ Built with SOLID principles:
 - `repository/` - Data storage (file-based persistence)
 - `commands/` - Command pattern implementation
 
-## License
-
-MIT
